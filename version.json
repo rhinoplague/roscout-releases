@@ -1,11 +1,9 @@
 {
-  "version": "2.2.0",
-  "published": "2026-12-08T02:07:57Z",
-  "download": "https://github.com/rhinoplague/roscout-releases/raw/main/downloads/roscout-2.2.0.zip",
+  "version": "2.3.0",
+  "published": "2026-12-08T02:47:37Z",
+  "download": "https://github.com/rhinoplague/roscout-releases/raw/main/downloads/roscout-2.3.0.zip",
   "notes": [
-    "Compare and Rivals fill gaps with shared data, so lines stay solid",
-    "Hover a chart and the nearest line stands out",
-    "Current values labeled at the end of each line",
-    "Updates close together are grouped into one marker"
+    "Ready for the RoScout cloud server: 5-minute history going back years",
+    "Falls back to the GitHub copy whenever the server can't be reached"
   ]
 }

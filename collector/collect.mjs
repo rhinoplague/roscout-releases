@@ -223,6 +223,10 @@ async function main() {
   for (const r of rows) if (r.v >= 20) rise[r.id] = [r.v, at(r.id, 2), at(r.id, 12), at(r.id, 48), ...Object.values(info(r.id))];
   await writeJSON(path.join(OUT, 'rise.json'), { updated: now, slot, g: rise });
 
+  // hand this round's numbers to cloud.mjs, and tell RoScout installs where the server is
+  if (process.env.STATE_DIR) await writeJSON(path.join(process.env.STATE_DIR, 'latest-full.json'), { t: now, values: Object.fromEntries(rows.map((r) => [r.id, r.v])) });
+  if (process.env.CLOUD_URL) await writeJSON(path.join(OUT, 'cloud.json'), { url: process.env.CLOUD_URL.replace(/\/+$/, ''), slotMs: 300000 });
+
   meta.updated = now;
   meta.buckets = BUCKETS; meta.slotMs = SLOT;
   await writeJSON(path.join(OUT, 'meta.json'), meta);

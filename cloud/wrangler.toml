@@ -1,0 +1,10 @@
+# RoScout shared data server. Deployed by .github/workflows/cloud-deploy.yml; the database id is filled in there.
+name = "roscout"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "roscout"
+database_id = "__DB_ID__"

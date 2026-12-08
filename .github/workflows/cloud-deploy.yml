@@ -1,0 +1,61 @@
+# Sets up (first time) and updates the RoScout server on Cloudflare: a D1 database plus a small Worker.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy cloud server
+
+on:
+  push:
+    branches: [main]
+    paths: ['cloud/**', '.github/workflows/cloud-deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the Cloudflare secrets
+        id: ok
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets, then run this again."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create the database (first time) and its tables
+        if: steps.ok.outputs.go == 'true'
+        working-directory: cloud
+        run: |
+          W="npx --yes wrangler@4"
+          ID=$($W d1 list --json | jq -r '.[] | select(.name=="roscout") | .uuid')
+          if [ -z "$ID" ]; then
+            $W d1 create roscout
+            ID=$($W d1 list --json | jq -r '.[] | select(.name=="roscout") | .uuid')
+          fi
+          [ -n "$ID" ] || { echo "::error::Couldn't create or find the roscout database"; exit 1; }
+          sed -i "s/__DB_ID__/$ID/" wrangler.toml
+          $W d1 execute roscout --remote --file schema.sql
+
+      - name: Deploy the server
+        if: steps.ok.outputs.go == 'true'
+        working-directory: cloud
+        run: |
+          W="npx --yes wrangler@4"
+          $W deploy 2>&1 | tee deploy.log
+          # the robot's key is derived from the API token, so no extra secret is needed
+          node -e "process.stdout.write(require('crypto').createHash('sha256').update('roscout-ingest:'+process.env.CLOUDFLARE_API_TOKEN).digest('hex'))" | $W secret put INGEST_KEY
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "::notice::RoScout server: ${URL:-see deploy log}"
+          [ -n "$URL" ] && curl -s "$URL/health" || true

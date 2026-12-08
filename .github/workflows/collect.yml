@@ -38,11 +38,17 @@ jobs:
           git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" data || mkdir -p data
           rm -rf data/.git
 
-      - name: Record every 30 minutes for about 5.5 hours
+      - name: Record for about 5.5 hours (every 5 minutes with the cloud server, every 30 without)
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUD_URL: ${{ vars.CLOUD_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STATE_DIR: state
         run: |
+          mkdir -p state
           stop=$(( $(date +%s) + 330 * 60 ))
+          step=1800; [ -n "$CLOUD_URL" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && step=300
+          last30=""
           publish() {
             ( cd data && rm -rf .git && git init --quiet -b data && git add -A &&
               git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
@@ -51,9 +57,14 @@ jobs:
               || echo "::warning::publish failed, will retry next round"
           }
           while :; do
-            node collector/collect.mjs data watch.json && publish || echo "::warning::this round failed"
+            s30=$(( $(date +%s) / 1800 )); full=0
+            if [ "$s30" != "$last30" ]; then
+              node collector/collect.mjs data watch.json && publish || echo "::warning::this round failed"
+              last30=$s30; full=1
+            fi
+            if [ "$step" = 300 ]; then FULL=$full node collector/cloud.mjs data state || echo "::warning::cloud round failed"; fi
             now=$(date +%s)
-            next=$(( (now / 1800 + 1) * 1800 + 60 ))   # one minute past the next :00 or :30
+            next=$(( (now / step + 1) * step + 60 ))
             [ "$next" -ge "$stop" ] && break
             sleep $(( next - now ))
           done
