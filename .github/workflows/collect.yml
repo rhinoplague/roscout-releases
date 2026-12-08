@@ -46,6 +46,9 @@ jobs:
           STATE_DIR: state
         run: |
           mkdir -p state
+          # the server's address: a repository variable, or cloud/url.txt (written after the first deploy)
+          if [ -z "$CLOUD_URL" ] && [ -s cloud/url.txt ]; then CLOUD_URL=$(tr -d ' \n' < cloud/url.txt); fi
+          export CLOUD_URL
           stop=$(( $(date +%s) + 330 * 60 ))
           step=1800; [ -n "$CLOUD_URL" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && step=300
           last30=""
