@@ -1,10 +1,11 @@
 {
-  "version": "2.1.1",
-  "published": "2026-11-25T19:58:36Z",
-  "download": "https://github.com/rhinoplague/roscout-releases/raw/main/downloads/roscout-2.1.1.zip",
+  "version": "2.2.0",
+  "published": "2026-12-08T02:07:57Z",
+  "download": "https://github.com/rhinoplague/roscout-releases/raw/main/downloads/roscout-2.2.0.zip",
   "notes": [
-    "Charts draw a line even when the data is spread out",
-    "Gaps in the data show as a faint dashed line",
-    "Time labels on 24-hour charts are back"
+    "Compare and Rivals fill gaps with shared data, so lines stay solid",
+    "Hover a chart and the nearest line stands out",
+    "Current values labeled at the end of each line",
+    "Updates close together are grouped into one marker"
   ]
 }
